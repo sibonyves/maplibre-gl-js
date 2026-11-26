@@ -117,6 +117,10 @@ export class Tile {
     queryPadding: number;
 
     symbolFadeHoldUntil: number;
+    /** When the tile started to be held for fading. */
+    symbolFadeHeldAt: number;
+    /** Whether a placement that started after the hold began has committed: only then do its symbols fade. */
+    symbolFadePlaced: boolean;
     hasSymbolBuckets: boolean;
     hasRTLText: boolean;
     dependencies: any;
@@ -566,16 +570,34 @@ export class Tile {
         return this.symbolFadeHoldUntil !== undefined;
     }
 
+    /**
+     * Whether the hold has done its work: a placement that started after the tile was held has committed, which
+     * starts its symbols' fade, and the fade duration has passed since.
+     */
     symbolFadeFinished(): boolean {
-        return !this.symbolFadeHoldUntil || this.symbolFadeHoldUntil < now();
+        return !this.symbolFadeHoldUntil || (this.symbolFadePlaced && this.symbolFadeHoldUntil < now());
     }
 
     clearSymbolFadeHold(): void {
         this.symbolFadeHoldUntil = undefined;
+        this.symbolFadeHeldAt = undefined;
+        this.symbolFadePlaced = false;
     }
 
     setSymbolHoldDuration(duration: number): void {
-        this.symbolFadeHoldUntil = now() + duration;
+        this.symbolFadeHeldAt = now();
+        this.symbolFadeHoldUntil = this.symbolFadeHeldAt + duration;
+        this.symbolFadePlaced = false;
+    }
+
+    /**
+     * Called when a placement that started at `placementStart` commits at `commitTime`. If that placement saw this
+     * tile held, its symbols start to fade now, so the hold lasts until the fade ends.
+     */
+    markSymbolFadePlaced(placementStart: number, commitTime: number, fadeDuration: number): void {
+        if (!this.holdingForSymbolFade() || this.symbolFadePlaced || this.symbolFadeHeldAt > placementStart) return;
+        this.symbolFadePlaced = true;
+        this.symbolFadeHoldUntil = Math.max(this.symbolFadeHoldUntil, commitTime + fadeDuration);
     }
 
     setDependencies(namespace: string, dependencies: string[]): void {

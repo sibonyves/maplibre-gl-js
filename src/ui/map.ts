@@ -4542,11 +4542,13 @@ export class Map extends Evented<MapEventType> {
             this._styleDirty = true;
         }
 
+        let tilesHeldForFade = false;
         if (this.style && !this._placementDirty) {
-            // Since no fade operations are in progress, we can release
-            // all tiles held for fading. If we didn't do this, the tiles
-            // would just sit in the TileManagers until the next render
-            this.style._releaseSymbolFadeTiles();
+            // Since no fade operations are in progress, we can release the tiles held for fading whose hold
+            // has lasted the fade duration. If we didn't do this, the tiles would just sit in the TileManagers
+            // until the next render. A tile held in this frame stays, and another frame comes, because its
+            // symbols start to fade only at the next placement.
+            tilesHeldForFade = this.style._releaseSymbolFadeTiles();
         }
 
         // Schedule another render frame if it's needed.
@@ -4554,7 +4556,7 @@ export class Map extends Evented<MapEventType> {
         // Even though `_styleDirty` and `_sourcesDirty` are reset in this
         // method, synchronous events fired during Style.update or
         // Style._updateSources could have caused them to be set again.
-        const somethingDirty = this._sourcesDirty || this._styleDirty || this._placementDirty || this.painter.renderToTexture?.needsFollowUpFrame;
+        const somethingDirty = this._sourcesDirty || this._styleDirty || this._placementDirty || tilesHeldForFade || this.painter.renderToTexture?.needsFollowUpFrame;
         if (somethingDirty || this._repaint) {
             this.triggerRepaint();
         } else if (!this.isMoving() && this.loaded()) {
