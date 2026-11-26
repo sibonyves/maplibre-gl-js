@@ -240,6 +240,8 @@ export class Style extends Evented<MapEventType> {
     _updatedPaintProps: {[layer: string]: true};
     _layerOrderChanged: boolean;
     _symbolPlacementTriggered: boolean;
+    /** When the placement in progress started, to tell which held tiles it saw held. */
+    _placementStartTime: number;
     _placedProjectionTransition: number;
     _initialGlobalState: Record<string, any>;
     _globalState: Record<string, any>;
@@ -1970,13 +1972,20 @@ export class Style extends Evented<MapEventType> {
         // tiles will fully display symbols in their first frame
         forceFullPlacement ||= this._layerOrderChanged || fadeDuration === 0;
 
-        const placementInputsChanged = symbolBucketsChanged || this._placementInputsChanged(transform, showCollisionBoxes, crossSourceCollisions);
+        // A tile held for fading needs a placement that sees it held before its symbols fade.
+        let tilesAwaitingFadePlacement = false;
+        for (const id in this.tileManagers) {
+            tilesAwaitingFadePlacement ||= this.tileManagers[id].hasTilesAwaitingFadePlacement();
+        }
+
+        const placementInputsChanged = symbolBucketsChanged || tilesAwaitingFadePlacement || this._placementInputsChanged(transform, showCollisionBoxes, crossSourceCollisions);
 
         const placementSettled = this.pauseablePlacement?.isDone() && !this.placement.stillRecent(now(), transform.zoom);
 
         if (forceFullPlacement || !this.pauseablePlacement || (placementSettled && (placementInputsChanged || this.placement.stale))) {
             this._symbolPlacementTriggered = false;
             this._placedProjectionTransition = this.projection?.transitionState;
+            this._placementStartTime = now();
             this.pauseablePlacement = new PauseablePlacement(transform, this.map.terrain, this._order, forceFullPlacement, showCollisionBoxes, fadeDuration, crossSourceCollisions, this.placement);
             this._layerOrderChanged = false;
         }
@@ -1992,8 +2001,12 @@ export class Style extends Evented<MapEventType> {
             this.pauseablePlacement.continuePlacement(this._order, this._layers, layerTiles);
 
             if (this.pauseablePlacement.isDone()) {
-                this.placement = this.pauseablePlacement.commit(now());
+                const commitTime = now();
+                this.placement = this.pauseablePlacement.commit(commitTime);
                 placementCommitted = true;
+                for (const id in this.tileManagers) {
+                    this.tileManagers[id].markHeldTilesPlaced(this._placementStartTime, commitTime, fadeDuration);
+                }
             }
 
             if (symbolBucketsChanged) {
@@ -2016,10 +2029,13 @@ export class Style extends Evented<MapEventType> {
         return !this.pauseablePlacement.isDone() || this.placement.hasTransitions(now());
     }
 
-    _releaseSymbolFadeTiles(): void {
+    /** @returns whether tiles are still held for fading */
+    _releaseSymbolFadeTiles(): boolean {
+        let held = false;
         for (const id in this.tileManagers) {
-            this.tileManagers[id].releaseSymbolFadeTiles();
+            held = this.tileManagers[id].releaseSymbolFadeTiles() || held;
         }
+        return held;
     }
 
     // Callbacks from web workers

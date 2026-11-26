@@ -666,12 +666,40 @@ export class TileManager extends Evented<SourceEventType> {
         return idealTileIDs.concat(ancestors);
     }
 
-    releaseSymbolFadeTiles(): void {
+    /** Whether a tile is held for fading and no placement has seen it held yet. */
+    hasTilesAwaitingFadePlacement(): boolean {
         for (const id of this._inViewTiles.getAllIds()) {
-            if (this._inViewTiles.getTileById(id).holdingForSymbolFade()) {
+            const tile = this._inViewTiles.getTileById(id);
+            if (tile.holdingForSymbolFade() && !tile.symbolFadePlaced) return true;
+        }
+        return false;
+    }
+
+    /** See {@link Tile.markSymbolFadePlaced}. */
+    markHeldTilesPlaced(placementStart: number, commitTime: number, fadeDuration: number): void {
+        for (const id of this._inViewTiles.getAllIds()) {
+            this._inViewTiles.getTileById(id).markSymbolFadePlaced(placementStart, commitTime, fadeDuration);
+        }
+    }
+
+    /**
+     * Removes the tiles held for symbol fading whose hold is finished (see {@link Tile.symbolFadeFinished}). A tile
+     * held in this frame is kept even when no placement transition is under way yet: its symbols only start to
+     * fade once a placement sees the tile held.
+     * @returns whether tiles are still held
+     */
+    releaseSymbolFadeTiles(): boolean {
+        let held = false;
+        for (const id of this._inViewTiles.getAllIds()) {
+            const tile = this._inViewTiles.getTileById(id);
+            if (!tile.holdingForSymbolFade()) continue;
+            if (tile.symbolFadeFinished()) {
                 this._removeTile(id);
+            } else {
+                held = true;
             }
         }
+        return held;
     }
 
     /**
