@@ -36,6 +36,8 @@ export function drawFill(painter: Painter, tileManager: TileManager, layer: Fill
     const pattern = layer.paint.get('fill-pattern');
     const fillEligibleForOpaque = frameRenderContext.opaquePassEnabledForLayer() &&
         !pattern.constantOr(1 as any) &&
+        // A fill with a fade zoom may be partly transparent.
+        !layer.drawsFadingTiles() &&
         color.constantOr(Color.transparent).a === 1 &&
         opacity.constantOr(0) === 1;
 

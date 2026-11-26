@@ -11,6 +11,8 @@ in float v_gamma_scale;
 in float v_depth;
 #endif
 
+in float v_fade_opacity;
+
 #pragma maplibre: define highp vec4 color
 #pragma maplibre: define lowp float blur
 #pragma maplibre: define lowp float opacity
@@ -45,7 +47,7 @@ void main() {
     float sdfgamma = (u_lineatlas_width / 256.0 / u_device_pixel_ratio) / min(dasharray_from.w, dasharray_to.w);
     alpha *= smoothstep(0.5 - sdfgamma / floorwidth, 0.5 + sdfgamma / floorwidth, sdfdist);
 
-    fragColor = color * (alpha * opacity);
+    fragColor = color * (alpha * opacity) * v_fade_opacity;
 
     #ifdef GLOBE
     if (v_depth > 1.0) {

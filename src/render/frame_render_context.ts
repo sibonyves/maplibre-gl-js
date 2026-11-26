@@ -216,12 +216,16 @@ export class FrameRenderContext {
     }
 
     /** Draws the clipping masks of a layer's tiles into the stencil buffer, unless its source's masks are already there. */
-    renderTileClippingMasks(layer: StyleLayer, tileIDs: OverscaledTileID[]): void {
-        if (this.currentStencilSource === layer.source || !layer.isTileClipped() || !tileIDs?.length) {
+    /**
+     * Draws a clipping mask for each tile, in the order given, so that a tile covers those before it. `stencilKey`
+     * names the set of tiles when a layer clips to a set other than its source's renderable tiles.
+     */
+    renderTileClippingMasks(layer: StyleLayer, tileIDs: OverscaledTileID[], stencilKey: string = layer.source): void {
+        if (this.currentStencilSource === stencilKey || !layer.isTileClipped() || !tileIDs?.length) {
             return;
         }
 
-        this.currentStencilSource = layer.source;
+        this.currentStencilSource = stencilKey;
 
         if (this.nextStencilID + tileIDs.length > 256) {
             this.clearStencil();

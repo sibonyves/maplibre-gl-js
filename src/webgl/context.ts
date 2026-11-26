@@ -3,6 +3,7 @@ import {VertexBuffer} from './vertex_buffer.ts';
 import {Framebuffer} from './framebuffer.ts';
 import {createProjectionUniformBuffer, destroyProjectionUniformBuffers} from './projection_uniform_buffer.ts';
 import {createFrameUniformBuffer} from './frame_uniform_buffer.ts';
+import {createFadeZoomUniformBuffer} from './fade_zoom_uniform_buffer.ts';
 import {createTerrainUniformBuffer} from './terrain_uniform_buffer.ts';
 import {ColorMode} from './color_mode.ts';
 import {deepEqual} from '../util/util.ts';
@@ -72,6 +73,7 @@ export class Context {
     freeProjectionUniformBuffers: UniformBuffer[];
     terrainUniformBuffer: UniformBuffer;
     frameUniformBuffer: UniformBuffer;
+    fadeZoomUniformBuffer: UniformBuffer;
 
     extTextureFilterAnisotropic: EXT_texture_filter_anisotropic | null;
     extTextureFilterAnisotropicMax?: GLfloat;
@@ -127,6 +129,7 @@ export class Context {
         this.freeProjectionUniformBuffers = [];
         this.terrainUniformBuffer = createTerrainUniformBuffer(this);
         this.frameUniformBuffer = createFrameUniformBuffer(this);
+        this.fadeZoomUniformBuffer = createFadeZoomUniformBuffer(this);
     }
 
     /** Destroys the uniform buffers the context created. */
@@ -134,6 +137,7 @@ export class Context {
         destroyProjectionUniformBuffers(this);
         this.terrainUniformBuffer.destroy();
         this.frameUniformBuffer.destroy();
+        this.fadeZoomUniformBuffer.destroy();
     }
 
     setDefault(): void {

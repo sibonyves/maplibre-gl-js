@@ -56,6 +56,11 @@ export class LineStyleLayer extends StyleLayer {
         }
     }
 
+    /** Features with a fade zoom fade out in a replaced tile, so the tile stays on screen until they have. */
+    drawsFadingTiles(): boolean {
+        return this._transitionablePaint.getValue('line-fade-zoom') !== undefined;
+    }
+
     _handleSpecialPaintPropertyUpdate(name: string): void {
         if (name === 'line-gradient') {
             const expression = this.gradientExpression();

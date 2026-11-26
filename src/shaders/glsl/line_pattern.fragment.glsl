@@ -16,6 +16,8 @@ in float v_width;
 in float v_depth;
 #endif
 
+in float v_fade_opacity;
+
 #pragma maplibre: define lowp vec4 pattern_from
 #pragma maplibre: define lowp vec4 pattern_to
 #pragma maplibre: define lowp float pixel_ratio_from
@@ -73,7 +75,7 @@ void main() {
 
     vec4 color = mix(texture(u_image, pos_a), texture(u_image, pos_b), u_fade);
 
-    fragColor = color * alpha * opacity;
+    fragColor = color * alpha * opacity * v_fade_opacity;
 
     #ifdef GLOBE
     if (v_depth > 1.0) {

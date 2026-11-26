@@ -3,6 +3,8 @@ in vec2 v_pos;
 in float v_depth;
 #endif
 
+in float v_fade_opacity;
+
 #pragma maplibre: define highp vec4 outline_color
 #pragma maplibre: define lowp float opacity
 
@@ -12,7 +14,7 @@ void main() {
 
     float dist = length(v_pos - gl_FragCoord.xy);
     float alpha = 1.0 - smoothstep(0.0, 1.0, dist);
-    fragColor = outline_color * (alpha * opacity);
+    fragColor = outline_color * (alpha * opacity) * v_fade_opacity;
 
     #ifdef GLOBE
     if (v_depth > 1.0) {

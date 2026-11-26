@@ -4507,6 +4507,9 @@ export class Map extends Evented<MapEventType> {
 
         this._placementDirty = this.style?._updatePlacement(this._camera.transform, this.showCollisionBoxes, fadeDuration, this._crossSourceCollisions, globeRenderingChanged);
 
+        // Lines and fills with a fade zoom fade in and out over the symbol fade duration.
+        const fadeZoomFading = this.painter.fadeZoomTable.update(this._camera.transform.zoom, now(), fadeDuration);
+
         const projection = this.style.projection;
         const projectionTransition = projection?.transitionState ?? 0;
 
@@ -4542,11 +4545,16 @@ export class Map extends Evented<MapEventType> {
             this._styleDirty = true;
         }
 
-        if (this.style && !this._placementDirty) {
+        // A line or fill layer with a fade zoom drew held tiles in this frame, and their features that did not
+        // fade (fade zoom below the map's zoom) covered those of the tiles that replace them: once the held tiles
+        // are released, draw one more frame to show the replacements.
+        let redrawAfterRelease = false;
+        if (this.style && !this._placementDirty && !fadeZoomFading) {
             // Since no fade operations are in progress, we can release
             // all tiles held for fading. If we didn't do this, the tiles
             // would just sit in the TileManagers until the next render
             this.style._releaseSymbolFadeTiles();
+            redrawAfterRelease = this.painter.drewFadingTiles;
         }
 
         // Schedule another render frame if it's needed.
@@ -4554,7 +4562,7 @@ export class Map extends Evented<MapEventType> {
         // Even though `_styleDirty` and `_sourcesDirty` are reset in this
         // method, synchronous events fired during Style.update or
         // Style._updateSources could have caused them to be set again.
-        const somethingDirty = this._sourcesDirty || this._styleDirty || this._placementDirty || this.painter.renderToTexture?.needsFollowUpFrame;
+        const somethingDirty = this._sourcesDirty || this._styleDirty || this._placementDirty || fadeZoomFading || redrawAfterRelease || this.painter.renderToTexture?.needsFollowUpFrame;
         if (somethingDirty || this._repaint) {
             this.triggerRepaint();
         } else if (!this.isMoving() && this.loaded()) {

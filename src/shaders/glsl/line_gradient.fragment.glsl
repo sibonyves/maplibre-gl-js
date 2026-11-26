@@ -8,6 +8,8 @@ in highp vec2 v_uv;
 in float v_depth;
 #endif
 
+in float v_fade_opacity;
+
 #pragma maplibre: define lowp float blur
 #pragma maplibre: define lowp float opacity
 
@@ -30,7 +32,7 @@ void main() {
     // entire line, the gradient ramp is stored in a texture.
     vec4 color = texture(u_image, v_uv);
 
-    fragColor = color * (alpha * opacity);
+    fragColor = color * (alpha * opacity) * v_fade_opacity;
 
     #ifdef GLOBE
     if (v_depth > 1.0) {

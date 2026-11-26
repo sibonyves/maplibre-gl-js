@@ -11,6 +11,8 @@ in vec2 v_pos;
 in float v_depth;
 #endif
 
+in float v_fade_opacity;
+
 #pragma maplibre: define lowp float opacity
 #pragma maplibre: define highp vec4 color
 #pragma maplibre: define lowp vec4 pattern_from
@@ -46,9 +48,9 @@ void main() {
         highp float sdf_gamma_b = max(fwidth(color2.a) * 0.5, 1.0 / 255.0 / 16.0);
         float sdf_alpha_a = smoothstep(sdf_edge - sdf_gamma_a, sdf_edge + sdf_gamma_a, color1.a);
         float sdf_alpha_b = smoothstep(sdf_edge - sdf_gamma_b, sdf_edge + sdf_gamma_b, color2.a);
-        fragColor = mix(color * sdf_alpha_a, color * sdf_alpha_b, u_fade) * alpha * opacity;
+        fragColor = mix(color * sdf_alpha_a, color * sdf_alpha_b, u_fade) * alpha * opacity * v_fade_opacity;
     } else {
-        fragColor = mix(color1, color2, u_fade) * alpha * opacity;
+        fragColor = mix(color1, color2, u_fade) * alpha * opacity * v_fade_opacity;
     }
 
     #ifdef GLOBE

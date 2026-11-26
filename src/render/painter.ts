@@ -16,6 +16,8 @@ import {selectDebugSource, webglDrawFunctions, type DrawFunctions} from '../webg
 import {Mesh} from './mesh.ts';
 import {FrameRenderContext, type FrameRenderData} from './frame_render_context.ts';
 import {updateFrameUniformBuffer} from '../webgl/frame_uniform_buffer.ts';
+import {updateFadeZoomUniformBuffer} from '../webgl/fade_zoom_uniform_buffer.ts';
+import {FadeZoomTable} from './fade_zoom_table.ts';
 import {releaseProjectionUniformBuffers} from '../webgl/projection_uniform_buffer.ts';
 import {coveringTiles} from '../geo/projection/covering_tiles.ts';
 import {isSymbolStyleLayer} from '../style/style_layer/symbol_style_layer.ts';
@@ -111,6 +113,10 @@ export class Painter {
     // of the terrain depth framebuffer.
     // every time the camera-matrix changes the depth framebuffer will be redrawn.
     terrainFacilitator: {depthDirty: boolean; matrix: mat4; renderTime: number};
+    /** Opacities for `line-fade-zoom` and `fill-fade-zoom`, updated by the map before each frame. */
+    fadeZoomTable: FadeZoomTable;
+    /** Whether the last frame drew tiles held for fading in line or fill layers with a fade zoom. */
+    drewFadingTiles: boolean;
 
     constructor(gl: WebGL2RenderingContext) {
         this.drawFunctions = webglDrawFunctions;
@@ -121,6 +127,8 @@ export class Painter {
         this._rttObjectRecyclePool = [];
         this._rttSharedFbo = null;
         this.terrainFacilitator = {depthDirty: true, matrix: mat4.identity(new Float64Array(16)), renderTime: 0};
+        this.fadeZoomTable = new FadeZoomTable();
+        this.drewFadingTiles = false;
 
         this.setup();
     }
@@ -258,6 +266,10 @@ export class Painter {
         const coordsAscending: {[_: string]: OverscaledTileID[]} = {};
         const coordsDescending: {[_: string]: OverscaledTileID[]} = {};
         const coordsDescendingSymbol: {[_: string]: OverscaledTileID[]} = {};
+        // Renderable tiles plus those held for fading, for line and fill layers with a fade zoom. Only set for
+        // sources that hold tiles: lower zoom levels first, so that a held child tile's mask covers its new parent.
+        const coordsAscendingFading: {[_: string]: OverscaledTileID[]} = {};
+        const coordsDescendingFading: {[_: string]: OverscaledTileID[]} = {};
 
         for (const id in tileManagers) {
             const tileManager = tileManagers[id];
@@ -267,8 +279,16 @@ export class Painter {
 
             coordsAscending[id] = tileManager.getVisibleCoordinates(false);
             coordsDescending[id] = coordsAscending[id].slice().reverse();
-            coordsDescendingSymbol[id] = tileManager.getVisibleCoordinates(true).reverse();
+            const coordsSymbol = tileManager.getVisibleCoordinates(true);
+            if (coordsSymbol.length !== coordsAscending[id].length) {
+                coordsAscendingFading[id] = coordsSymbol.slice().sort((a, b) => a.overscaledZ - b.overscaledZ);
+                coordsDescendingFading[id] = coordsAscendingFading[id].slice().reverse();
+            }
+            coordsDescendingSymbol[id] = coordsSymbol.reverse();
         }
+
+        updateFadeZoomUniformBuffer(this.context.fadeZoomUniformBuffer, this.fadeZoomTable);
+        this.drewFadingTiles = false;
 
         frameRenderContext.opaquePassCutoff = Infinity;
         for (let i = 0; i < layerIds.length; i++) {
@@ -357,6 +377,15 @@ export class Painter {
             // For symbol layers in the translucent pass, we add extra tiles to the renderable set
             // for cross-tile symbol fading. Symbol layers don't use tile clipping, so no need to render
             // separate clipping masks
+            // Line and fill layers with a fade zoom also draw the tiles held for fading, so that their features
+            // fade out rather than vanish when a tile is replaced.
+            if (layer.drawsFadingTiles() && coordsAscendingFading[layer.source]) {
+                frameRenderContext.renderTileClippingMasks(layer, coordsAscendingFading[layer.source], `${layer.source}#fading`);
+                this.renderLayer(this, tileManager, layer, coordsDescendingFading[layer.source], frameRenderContext);
+                this.drewFadingTiles = true;
+                continue;
+            }
+
             const coords = (layer.type === 'symbol' ? coordsDescendingSymbol : coordsDescending)[layer.source];
 
             frameRenderContext.renderTileClippingMasks(layer, coordsAscending[layer.source]);

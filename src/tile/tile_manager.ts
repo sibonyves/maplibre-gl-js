@@ -632,13 +632,13 @@ export class TileManager extends Evented<SourceEventType> {
                 continue;
             }
 
-            // remove non-retained tiles without symbols
-            if (!tile.hasSymbolBuckets) {
+            // remove non-retained tiles without symbols or features with a fade zoom
+            if (!tile.hasSymbolBuckets && !tile.hasFadingBuckets()) {
                 this._removeTile(id);
                 continue;
             }
 
-            // for tile with symbols - hold for fade - then remove
+            // for tile with symbols or features with a fade zoom - hold for fade - then remove
             if (!tile.holdingForSymbolFade()) {
                 tile.setSymbolHoldDuration(this.map._fadeDuration);
             } else if (tile.symbolFadeFinished()) {

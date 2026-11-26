@@ -209,6 +209,7 @@ export class Program<Us extends UniformBindings> {
         context.program.set(this.program);
         context.terrainUniformBuffer.bind();
         context.frameUniformBuffer.bind();
+        context.fadeZoomUniformBuffer.bind();
         context.setDepthMode(depthMode);
         context.setStencilMode(stencilMode);
         context.setColorMode(colorMode);

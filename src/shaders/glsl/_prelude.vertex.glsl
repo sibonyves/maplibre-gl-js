@@ -191,3 +191,14 @@ layout(std140) uniform FrameUBO {
     highp vec2 u_pixel_extrude_scale;
     highp float u_pitch;
 };
+
+// Opacities for `line-fade-zoom` and `fill-fade-zoom`: entry i is for fade zoom i / 16, four entries to a vec4.
+layout(std140) uniform FadeZoomUBO {
+    highp vec4 u_fade_zoom_table[104];
+};
+
+float fadeZoomOpacity(highp float fade_zoom) {
+    // Half steps round up, as in the table on the CPU.
+    int i = clamp(int(floor(fade_zoom * 16.0 + 0.5)), 0, 415);
+    return u_fade_zoom_table[i >> 2][i & 3];
+}

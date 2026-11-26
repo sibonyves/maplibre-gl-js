@@ -13,6 +13,8 @@ in highp vec2 v_uv;
 in float v_depth;
 #endif
 
+in float v_fade_opacity;
+
 #pragma maplibre: define lowp float blur
 #pragma maplibre: define lowp float opacity
 #pragma maplibre: define mediump float width
@@ -50,7 +52,7 @@ void main() {
     float dash_alpha = smoothstep(0.5 - sdfgamma / floorwidth, 0.5 + sdfgamma / floorwidth, sdfdist);
 
     // Combine gradient color with dash pattern
-    fragColor = color * (alpha * dash_alpha * opacity);
+    fragColor = color * (alpha * dash_alpha * opacity) * v_fade_opacity;
 
     #ifdef GLOBE
     if (v_depth > 1.0) {

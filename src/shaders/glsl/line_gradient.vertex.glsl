@@ -29,6 +29,8 @@ out float v_depth;
 #pragma maplibre: define mediump float gapwidth
 #pragma maplibre: define lowp float offset
 #pragma maplibre: define mediump float width
+#pragma maplibre: define highp float fade_zoom
+out float v_fade_opacity;
 
 void main() {
     #pragma maplibre: initialize lowp float blur
@@ -36,9 +38,12 @@ void main() {
     #pragma maplibre: initialize mediump float gapwidth
     #pragma maplibre: initialize lowp float offset
     #pragma maplibre: initialize mediump float width
+    #pragma maplibre: initialize highp float fade_zoom
+
+    v_fade_opacity = fadeZoomOpacity(fade_zoom);
 
     // Move vertex outside clip space to discard triangle when opacity is negligible
-    if (opacity < 0.01) {
+    if (opacity * v_fade_opacity < 0.01) {
         gl_Position = vec4(-2.0, -2.0, -2.0, 1.0);
         return;
     }

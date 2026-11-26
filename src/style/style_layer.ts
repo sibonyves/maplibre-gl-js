@@ -396,6 +396,14 @@ export abstract class StyleLayer extends Evented<ErrorEventType> {
         return false;
     }
 
+    /**
+     * Whether the layer keeps drawing a tile that has left the ideal set while its content fades out, as symbol
+     * layers do. Line and fill layers do when they have a fade zoom.
+     */
+    drawsFadingTiles(): boolean {
+        return false;
+    }
+
     hasOffscreenPass(): boolean {
         return false;
     }

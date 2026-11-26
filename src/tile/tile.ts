@@ -562,6 +562,14 @@ export class Tile {
         }
     }
 
+    /** Whether a layer drawing this tile's buckets keeps drawing the tile while it is held for fading. */
+    hasFadingBuckets(): boolean {
+        for (const id in this.buckets) {
+            if (this.buckets[id].layers[0]?.drawsFadingTiles()) return true;
+        }
+        return false;
+    }
+
     holdingForSymbolFade(): boolean {
         return this.symbolFadeHoldUntil !== undefined;
     }
